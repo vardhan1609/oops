@@ -7,5 +7,8 @@ License: MIT (see ..\legal\LICENSE.txt)
 
 Installation behavior:
 - Installs the `oops` CLI via `python -m pip install` (using a verified wheel when shipped in `tools/`, otherwise `oops-fix==1.0.0` from PyPI).
+- Live PyPI release artifacts (`oops-fix==1.0.0`):
+  - Wheel (`oops_fix-1.0.0-py3-none-any.whl`) SHA256: `9f22b09a5a73fc08e0c959c36a7dc160bfcb9152e74abeab518ef6c1ab95d947`
+  - Source (`oops_fix-1.0.0.tar.gz`) SHA256: `0ec578bca6fb668fc6165041a204eeca319da2aabfdcac48ac2f3f8d45f4`
 - Supports `-PackageParameters '"/AliasName:custom"'` to display initialization instructions for a custom shell alias (defaults to `oops`).
 - No telemetry, no bundled closed-source binaries.
