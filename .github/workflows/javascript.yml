@@ -1,0 +1,49 @@
+name: JavaScript CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["javascript/**", "tests/parity/**", ".github/workflows/javascript.yml"]
+  pull_request:
+    paths: ["javascript/**", "tests/parity/**", ".github/workflows/javascript.yml"]
+
+jobs:
+  test-and-build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node-version: ["18", "20", "22"]
+
+    defaults:
+      run:
+        working-directory: javascript
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: javascript/package-lock.json
+
+      - name: Install devDependencies
+        run: npm ci
+
+      - name: TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: Static lint check
+        run: npm run lint
+
+      - name: Run Vitest suite (unit + integration + 178-rule parity)
+        run: npm test
+
+      - name: Build ESM, CommonJS, and TypeScript declarations
+        run: npm run build
+
+      - name: Verify npm pack contents & runtime dependencies
+        run: npm pack --dry-run && npm audit --omit=dev

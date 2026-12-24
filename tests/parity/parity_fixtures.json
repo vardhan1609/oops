@@ -1,0 +1,1300 @@
+{
+  "version": "1.0.0",
+  "cases": [
+    {
+      "rule": "adb_unknown_command",
+      "script": "adb -s 111 logcta",
+      "output": "Android Debug Bridge version 1.0.31",
+      "expected": ["adb -s 111 logcat"],
+      "nonMatch": [{"script": "git logcta", "output": "Android Debug Bridge version 1.0.31"}, {"script": "adb devices", "output": "List of devices attached"}]
+    },
+    {
+      "rule": "ag_literal",
+      "script": "ag foo*",
+      "output": "ERR: run ag with -Q\n",
+      "expected": ["ag -Q foo*"],
+      "nonMatch": [{"script": "ag foo", "output": "ok"}]
+    },
+    {
+      "rule": "apt_get",
+      "script": "vim foo",
+      "output": "vim: command not found",
+      "aptPackages": {"vim": "vim"},
+      "expected": ["sudo apt-get install vim && vim foo"],
+      "nonMatch": [{"script": "vim foo", "output": "ok"}]
+    },
+    {
+      "rule": "apt_get_search",
+      "script": "apt-get search foo",
+      "output": "E: Invalid operation search",
+      "expected": ["apt-cache search foo"],
+      "nonMatch": [{"script": "apt-get install foo", "output": "ok"}]
+    },
+    {
+      "rule": "apt_invalid_operation",
+      "script": "sudo apt-get isntall vim",
+      "output": "E: Invalid operation isntall",
+      "subprocess": {"apt-get --help": "apt 1.0\nCommands:\n  install - install\n  remove - remove\n"},
+      "expected": ["sudo apt-get install vim"],
+      "nonMatch": [{"script": "apt-get install vim", "output": "ok"}]
+    },
+    {
+      "rule": "apt_list_upgradable",
+      "script": "sudo apt upgrade",
+      "output": "1 package can be upgraded. Run 'apt list --upgradable' to see it.",
+      "expected": ["sudo apt list --upgradable"],
+      "nonMatch": [{"script": "apt upgrade", "output": "0 upgraded"}]
+    },
+    {
+      "rule": "apt_upgrade",
+      "script": "sudo apt list --upgradable",
+      "output": "Listing...\nvim/focal 2:8.1 amd64",
+      "expected": ["sudo apt upgrade"],
+      "nonMatch": [{"script": "apt list --upgradable", "output": "Listing..."}]
+    },
+    {
+      "rule": "aws_cli",
+      "script": "aws s4 ls",
+      "output": "usage: aws [options] <command>\naws: error: argument command: Invalid choice: 's4', maybe you meant:\n\n  * s3\n  * s3api",
+      "expected": ["aws s3 ls", "aws s3api ls"],
+      "nonMatch": [{"script": "aws s3 ls", "output": "ok"}]
+    },
+    {
+      "rule": "az_cli",
+      "script": "az provder list",
+      "output": "az: 'provder' is not in the 'az' command group.\nThe most similar choice to 'provder' is:\n    provider",
+      "expected": ["az provider list"],
+      "nonMatch": [{"script": "az group list", "output": "ok"}]
+    },
+    {
+      "rule": "brew_cask_dependency",
+      "script": "brew install foo",
+      "output": "Error: Please run:\n  brew cask install xquartz\n",
+      "expected": ["brew cask install xquartz && brew install foo"],
+      "nonMatch": [{"script": "brew install foo", "output": "ok"}]
+    },
+    {
+      "rule": "brew_install",
+      "script": "brew install giss",
+      "output": "Warning: No available formula with the name \"giss\". Did you mean gist?",
+      "expected": ["brew install gist"],
+      "nonMatch": [{"script": "brew install git", "output": "already installed"}]
+    },
+    {
+      "rule": "brew_link",
+      "script": "brew ln foo",
+      "output": "Error: Could not symlink. Try brew link --overwrite --dry-run foo",
+      "expected": ["brew link --overwrite --dry-run foo"],
+      "nonMatch": [{"script": "brew link foo", "output": "ok"}]
+    },
+    {
+      "rule": "brew_reinstall",
+      "script": "brew install foo",
+      "output": "Warning: foo 1.0 is already installed and up-to-date\nTo reinstall 1.0, run `brew reinstall foo`",
+      "expected": ["brew reinstall foo"],
+      "nonMatch": [{"script": "brew install foo", "output": "ok"}]
+    },
+    {
+      "rule": "brew_uninstall",
+      "script": "brew rm foo",
+      "output": "Error: Refusing to uninstall. Use brew uninstall --force foo",
+      "expected": ["brew uninstall --force foo"],
+      "nonMatch": [{"script": "brew rm foo", "output": "ok"}]
+    },
+    {
+      "rule": "brew_unknown_command",
+      "script": "brew inst",
+      "output": "Error: Unknown command: inst",
+      "expected": ["brew list", "brew install", "brew uninstall"],
+      "nonMatch": [{"script": "brew install", "output": ""}]
+    },
+    {
+      "rule": "brew_update_formula",
+      "script": "brew update foo",
+      "output": "Error: This command updates brew itself, and does not take formula names.\nUse `brew upgrade foo`.",
+      "expected": ["brew upgrade foo"],
+      "nonMatch": [{"script": "brew update", "output": "Already up-to-date"}]
+    },
+    {
+      "rule": "cargo",
+      "script": "cargo",
+      "output": "Rust's package manager",
+      "expected": ["cargo build"],
+      "nonMatch": [{"script": "cargo build", "output": "ok"}]
+    },
+    {
+      "rule": "cargo_no_command",
+      "script": "cargo buid",
+      "output": "error: no such subcommand: `buid`\n\n\tDid you mean `build`?",
+      "expected": ["cargo build"],
+      "nonMatch": [{"script": "cargo build", "output": "ok"}]
+    },
+    {
+      "rule": "cat_dir",
+      "script": "cat subdir",
+      "output": "cat: subdir: Is a directory",
+      "dirs": ["subdir"],
+      "expected": ["ls subdir"],
+      "nonMatch": [{"script": "cat missing", "output": "No such file"}]
+    },
+    {
+      "rule": "cd_correction",
+      "script": "cd subdr",
+      "output": "cd: subdr: No such file or directory",
+      "dirs": ["subdir"],
+      "expectedPrefix": "cd \"",
+      "expectedSuffix": "subdir\"",
+      "nonMatch": [{"script": "ls subdr", "output": "No such file"}]
+    },
+    {
+      "rule": "cd_cs",
+      "script": "cs /tmp",
+      "output": "cs: command not found",
+      "expected": ["cd /tmp"],
+      "nonMatch": [{"script": "cd /tmp", "output": ""}]
+    },
+    {
+      "rule": "cd_mkdir",
+      "script": "cd foo/bar",
+      "output": "cd: foo/bar: No such file or directory",
+      "expected": ["mkdir -p foo/bar && cd foo/bar"],
+      "nonMatch": [{"script": "cd foo", "output": "ok"}]
+    },
+    {
+      "rule": "cd_parent",
+      "script": "cd..",
+      "output": "cd..: command not found",
+      "expected": ["cd .."],
+      "nonMatch": [{"script": "cd ..", "output": ""}]
+    },
+    {
+      "rule": "chmod_x",
+      "script": "./script.sh",
+      "output": "bash: ./script.sh: Permission denied",
+      "files": {"script.sh": "#!/bin/sh\n"},
+      "forceNonExecutable": true,
+      "expected": ["chmod +x script.sh && ./script.sh"],
+      "nonMatch": [{"script": "script.sh", "output": "Permission denied"}]
+    },
+    {
+      "rule": "choco_install",
+      "script": "choco install logstitcher -y",
+      "output": "Installing the following packages:\nlogstitcher",
+      "expected": ["choco install logstitcher.install -y"],
+      "nonMatch": [{"script": "choco upgrade foo", "output": "Upgrading"}]
+    },
+    {
+      "rule": "composer_not_command",
+      "script": "composer install foo/bar",
+      "output": "Invalid argument. Run composer require foo/bar",
+      "expected": ["composer require foo/bar"],
+      "nonMatch": [{"script": "composer update", "output": "ok"}]
+    },
+    {
+      "rule": "conda_mistype",
+      "script": "conda isatll",
+      "output": "CommandNotFoundError: No command 'conda isatll'.\nDid you mean 'conda install'?",
+      "expected": ["conda install"],
+      "nonMatch": [{"script": "conda list", "output": "ok"}]
+    },
+    {
+      "rule": "cp_create_destination",
+      "script": "cp foo bar/baz",
+      "output": "cp: cannot create regular file 'bar/baz': No such file or directory",
+      "expected": ["mkdir -p bar/baz && cp foo bar/baz"],
+      "nonMatch": [{"script": "cp foo bar", "output": "ok"}]
+    },
+    {
+      "rule": "cp_omitting_directory",
+      "script": "cp dir1 dir2",
+      "output": "cp: -r not specified; omitting directory 'dir1'",
+      "expected": ["cp -a dir1 dir2"],
+      "nonMatch": [{"script": "cp f1 f2", "output": "ok"}]
+    },
+    {
+      "rule": "cpp11",
+      "script": "g++ main.cpp",
+      "output": "error: This file requires compiler and library support for the ISO C++ 2011 standard.",
+      "expected": ["g++ main.cpp -std=c++11"],
+      "nonMatch": [{"script": "g++ main.cpp", "output": "ok"}]
+    },
+    {
+      "rule": "dirty_untar",
+      "script": "tar xvf foo.tar",
+      "output": "",
+      "tarEntries": ["a.txt", "b.txt"],
+      "expected": ["mkdir -p foo && tar xvf foo.tar -C foo"],
+      "nonMatch": [{"script": "tar xvf foo.tar -C dest", "output": ""}]
+    },
+    {
+      "rule": "dirty_unzip",
+      "script": "unzip foo.zip",
+      "output": "",
+      "zipEntries": ["a.txt", "b.txt"],
+      "expected": ["unzip foo.zip -d foo"],
+      "nonMatch": [{"script": "unzip foo.zip -d dest", "output": ""}]
+    },
+    {
+      "rule": "django_south_ghost",
+      "script": "python manage.py migrate",
+      "output": "ghost migrations detected, or pass --delete-ghost-migrations",
+      "expected": ["python manage.py migrate --delete-ghost-migrations"],
+      "nonMatch": [{"script": "python manage.py runserver", "output": "ok"}]
+    },
+    {
+      "rule": "django_south_merge",
+      "script": "python manage.py migrate",
+      "output": "Try --merge: will just attempt the migration",
+      "expected": ["python manage.py migrate --merge"],
+      "nonMatch": [{"script": "python manage.py migrate", "output": "ok"}]
+    },
+    {
+      "rule": "dnf_no_such_command",
+      "script": "dnf isatll vim",
+      "output": "No such command: isatll.",
+      "subprocess": {"dnf --help": "install    install a package\nremove     remove a package\n"},
+      "expected": ["dnf install vim"],
+      "nonMatch": [{"script": "dnf install vim", "output": "ok"}]
+    },
+    {
+      "rule": "docker_image_being_used_by_container",
+      "script": "docker rmi abc123",
+      "output": "Error response from daemon: conflict: unable to delete abc123 - image is being used by running container deadbeef",
+      "expected": ["docker container rm -f deadbeef && docker rmi abc123"],
+      "nonMatch": [{"script": "docker ps", "output": "ok"}]
+    },
+    {
+      "rule": "docker_login",
+      "script": "docker push myimg",
+      "output": "denied: requested access to the resource is denied: access denied, may require 'docker login'",
+      "expected": ["docker login && docker push myimg"],
+      "nonMatch": [{"script": "docker ps", "output": "ok"}]
+    },
+    {
+      "rule": "docker_not_command",
+      "script": "docker tags",
+      "output": "docker: 'tags' is not a docker command.",
+      "subprocess": {"docker": "Commands:\n  tag   Create a tag\n  ps    List containers\n"},
+      "expected": ["docker tag", "docker ps"],
+      "nonMatch": [{"script": "docker ps", "output": "ok"}]
+    },
+    {
+      "rule": "dry",
+      "script": "git git push",
+      "output": "git: 'git' is not a git command",
+      "expected": ["git push"],
+      "nonMatch": [{"script": "git push", "output": "ok"}]
+    },
+    {
+      "rule": "fab_command_not_found",
+      "script": "fab deploi",
+      "output": "Warning: Command(s) not found:\n    deploi\n\nAvailable commands:\n    deploy\n    test\n",
+      "expected": ["fab deploy"],
+      "nonMatch": [{"script": "fab deploy", "output": "ok"}]
+    },
+    {
+      "rule": "fix_alt_space",
+      "script": "git\u00a0status",
+      "output": "git\u00a0status: command not found",
+      "expected": ["git status"],
+      "nonMatch": [{"script": "git status", "output": "ok"}]
+    },
+    {
+      "rule": "fix_file",
+      "script": "python app.py",
+      "output": "  File \"app.py\", line 12\nSyntaxError",
+      "files": {"app.py": "x=1\n"},
+      "env": {"EDITOR": "vim"},
+      "expected": ["vim app.py +12 && python app.py"],
+      "nonMatch": [{"script": "python app.py", "output": "ok"}]
+    },
+    {
+      "rule": "gem_unknown_command",
+      "script": "gem instll rails",
+      "output": "ERROR:  While executing gem ... (Gem::CommandLineError)\n    Unknown command instll",
+      "subprocess": {"gem help commands": "    install    Install a gem\n    list       Display gems\n"},
+      "expected": ["gem install rails", "gem list rails"],
+      "nonMatch": [{"script": "gem list", "output": "ok"}]
+    },
+    {
+      "rule": "git_add",
+      "script": "git commit foo.py",
+      "output": "error: pathspec 'foo.py' did not match any file(s) known to git.",
+      "files": {"foo.py": "print(1)\n"},
+      "expected": ["git add -- foo.py && git commit foo.py"],
+      "nonMatch": [{"script": "git commit missing.py", "output": "error: pathspec 'missing.py' did not match any file(s) known to git."}]
+    },
+    {
+      "rule": "git_add_force",
+      "script": "git add ignored.txt",
+      "output": "The following paths are ignored by one of your .gitignore files:\nignored.txt\nUse -f if you really want to add them.",
+      "expected": ["git add --force ignored.txt"],
+      "nonMatch": [{"script": "git add a.txt", "output": "ok"}]
+    },
+    {
+      "rule": "git_bisect_usage",
+      "script": "git bisect strt",
+      "output": "usage: git bisect [help|start|bad|good|new|old|terms|skip|next|reset|visualize|replay|log|run]",
+      "expected": ["git bisect start", "git bisect terms", "git bisect reset"],
+      "nonMatch": [{"script": "git bisect start", "output": "ok"}]
+    },
+    {
+      "rule": "git_branch_0flag",
+      "script": "git branch 0v",
+      "output": "fatal: A branch named '0v' already exists.",
+      "expected": ["git branch -D 0v && git branch -v"],
+      "nonMatch": [{"script": "git branch -v", "output": "ok"}]
+    },
+    {
+      "rule": "git_branch_delete",
+      "script": "git branch -d feat",
+      "output": "error: The branch 'feat' is not fully merged.\nIf you are sure you want to delete it, run 'git branch -D feat'.",
+      "expected": ["git branch -D feat"],
+      "nonMatch": [{"script": "git branch -D feat", "output": "ok"}]
+    },
+    {
+      "rule": "git_branch_delete_checked_out",
+      "script": "git branch -d feat",
+      "output": "error: Cannot delete branch 'feat' checked out at '/repo'.",
+      "expected": ["git checkout master && git branch -D feat"],
+      "nonMatch": [{"script": "git branch -d feat", "output": "Deleted"}]
+    },
+    {
+      "rule": "git_branch_exists",
+      "script": "git branch foo",
+      "output": "fatal: A branch named 'foo' already exists.",
+      "expected": ["git branch -d foo && git branch foo", "git branch -d foo && git checkout -b foo", "git branch -D foo && git branch foo", "git branch -D foo && git checkout -b foo", "git checkout foo"],
+      "nonMatch": [{"script": "git branch foo", "output": "ok"}]
+    },
+    {
+      "rule": "git_branch_list",
+      "script": "git branch list",
+      "output": "",
+      "expected": ["git branch --delete list && git branch"],
+      "nonMatch": [{"script": "git branch", "output": ""}]
+    },
+    {
+      "rule": "git_checkout",
+      "script": "git checkout maen",
+      "output": "error: pathspec 'maen' did not match any file(s) known to git",
+      "subprocess": {"git branch -a --no-color --no-column": "* main\n  remotes/origin/HEAD -> origin/main\n  remotes/origin/feat\n"},
+      "expected": ["git checkout main", "git checkout -b maen"],
+      "nonMatch": [{"script": "git checkout foo", "output": "Did you forget to 'git add'?"}]
+    },
+    {
+      "rule": "git_clone_git_clone",
+      "script": "git clone git clone https://example.com/a.git",
+      "output": "fatal: Too many arguments.",
+      "expected": ["git clone https://example.com/a.git"],
+      "nonMatch": [{"script": "git clone https://example.com/a.git", "output": "ok"}]
+    },
+    {
+      "rule": "git_clone_missing",
+      "script": "https://github.com/oops-cli/oops.git",
+      "output": "No such file or directory",
+      "expected": ["git clone https://github.com/oops-cli/oops.git"],
+      "nonMatch": [{"script": "echo hi", "output": "not found"}]
+    },
+    {
+      "rule": "git_commit_add",
+      "script": "git commit -m 'msg'",
+      "output": "no changes added to commit",
+      "expected": ["git commit -a -m 'msg'", "git commit -p -m 'msg'"],
+      "nonMatch": [{"script": "git commit -m 'msg'", "output": "ok"}]
+    },
+    {
+      "rule": "git_commit_amend",
+      "script": "git commit",
+      "output": "nothing to commit",
+      "expected": ["git commit --amend"],
+      "nonMatch": [{"script": "git status", "output": "ok"}]
+    },
+    {
+      "rule": "git_commit_reset",
+      "script": "git commit -m 'oops'",
+      "output": "1 file changed",
+      "expected": ["git reset HEAD~"],
+      "nonMatch": [{"script": "git status", "output": "ok"}]
+    },
+    {
+      "rule": "git_diff_no_index",
+      "script": "git diff a.txt b.txt",
+      "output": "",
+      "expected": ["git diff --no-index a.txt b.txt"],
+      "nonMatch": [{"script": "git diff --no-index a.txt b.txt", "output": ""}]
+    },
+    {
+      "rule": "git_diff_staged",
+      "script": "git diff",
+      "output": "",
+      "expected": ["git diff --staged"],
+      "nonMatch": [{"script": "git diff --staged", "output": ""}]
+    },
+    {
+      "rule": "git_fix_stash",
+      "script": "git stash aply",
+      "output": "usage: git stash list [<options>]",
+      "expected": ["git stash apply"],
+      "nonMatch": [{"script": "git stash list", "output": ""}]
+    },
+    {
+      "rule": "git_flag_after_filename",
+      "script": "git log foo.py -p",
+      "output": "fatal: bad flag '-p' used after filename",
+      "expected": ["git log -p foo.py"],
+      "nonMatch": [{"script": "git log -p foo.py", "output": "ok"}]
+    },
+    {
+      "rule": "git_help_aliased",
+      "script": "git help st",
+      "output": "`git st' is aliased to `status -s'",
+      "expected": ["git help status"],
+      "nonMatch": [{"script": "git help status", "output": "NAME"}]
+    },
+    {
+      "rule": "git_hook_bypass",
+      "script": "git commit -m 'wip'",
+      "output": "pre-commit hook failed",
+      "expected": ["git commit --no-verify -m 'wip'"],
+      "nonMatch": [{"script": "git status", "output": ""}]
+    },
+    {
+      "rule": "git_lfs_mistype",
+      "script": "git lfs pul",
+      "output": "Error: unknown command \"pul\" for \"git-lfs\"\n\nDid you mean this?\n\tpull\n\tpush\n",
+      "expected": ["git lfs pull", "git lfs push"],
+      "nonMatch": [{"script": "git lfs pull", "output": "ok"}]
+    },
+    {
+      "rule": "git_main_master",
+      "script": "git checkout master",
+      "output": "error: pathspec 'master' did not match any file(s)",
+      "expected": ["git checkout main"],
+      "nonMatch": [{"script": "git status", "output": "ok"}]
+    },
+    {
+      "rule": "git_merge",
+      "script": "git merge feat",
+      "output": "merge: feat - not something we can merge\n\nDid you mean this?\n\torigin/feat\n",
+      "expected": ["git merge origin/feat"],
+      "nonMatch": [{"script": "git merge main", "output": "Already up to date."}]
+    },
+    {
+      "rule": "git_merge_unrelated",
+      "script": "git merge origin/main",
+      "output": "fatal: refusing to merge unrelated histories",
+      "expected": ["git merge origin/main --allow-unrelated-histories"],
+      "nonMatch": [{"script": "git merge origin/main", "output": "ok"}]
+    },
+    {
+      "rule": "git_not_command",
+      "script": "git brnch",
+      "output": "git: 'brnch' is not a git command. See 'git --help'.\n\nThe most similar command is\n\tbranch",
+      "expected": ["git branch"],
+      "nonMatch": [{"script": "git branch", "output": "ok"}]
+    },
+    {
+      "rule": "git_pull",
+      "script": "git pull",
+      "output": "Please specify which branch you want to merge with.\n\n    git branch --set-upstream-to=<remote>/<branch> main\n\n",
+      "expected": ["git branch --set-upstream-to=origin/main main && git pull"],
+      "nonMatch": [{"script": "git pull", "output": "Already up to date."}]
+    },
+    {
+      "rule": "git_pull_clone",
+      "script": "git pull https://example.com/a.git",
+      "output": "fatal: Not a git repository (or any of the parent directories): .git\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).",
+      "expected": ["git clone https://example.com/a.git"],
+      "nonMatch": [{"script": "git pull", "output": "ok"}]
+    },
+    {
+      "rule": "git_pull_uncommitted_changes",
+      "script": "git pull",
+      "output": "error: Cannot pull with rebase: You have unstaged changes.",
+      "expected": ["git stash && git pull && git stash pop"],
+      "nonMatch": [{"script": "git pull", "output": "ok"}]
+    },
+    {
+      "rule": "git_push",
+      "script": "git push",
+      "output": "fatal: The current branch feat has no upstream branch.\n    git push --set-upstream origin feat\n",
+      "expected": ["git push --set-upstream origin feat"],
+      "nonMatch": [{"script": "git push", "output": "Everything up-to-date"}]
+    },
+    {
+      "rule": "git_push_different_branch_names",
+      "script": "git push",
+      "output": "fatal: The upstream branch of your current branch does not match the name of your current branch.\n\n    git push origin HEAD:main\n",
+      "expected": ["git push origin HEAD:main"],
+      "nonMatch": [{"script": "git push", "output": "ok"}]
+    },
+    {
+      "rule": "git_push_force",
+      "script": "git push origin main",
+      "output": " ! [rejected]        main -> main (non-fast-forward)\nerror: failed to push some refs to 'origin'\nhint: Updates were rejected because the tip of your current branch is behind",
+      "expected": ["git push --force-with-lease origin main"],
+      "nonMatch": [{"script": "git push", "output": "ok"}]
+    },
+    {
+      "rule": "git_push_pull",
+      "script": "git push origin main",
+      "output": " ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'origin'\nhint: Updates were rejected because the remote contains work that you do",
+      "expected": ["git pull origin main && git push origin main"],
+      "nonMatch": [{"script": "git push", "output": "ok"}]
+    },
+    {
+      "rule": "git_push_without_commits",
+      "script": "git push origin main",
+      "output": "error: src refspec main does not match any",
+      "expected": ["git commit -m \"Initial commit\" && git push origin main"],
+      "nonMatch": [{"script": "git push", "output": "ok"}]
+    },
+    {
+      "rule": "git_rebase_merge_dir",
+      "script": "git rebase main",
+      "output": "It seems that there is already a rebase-merge directory, and\nI wonder if you are in the middle of another rebase.\n\trm -fr .git/rebase-merge\n\n\n",
+      "expected": ["git rebase --skip", "git rebase --abort", "git rebase --continue", "rm -fr .git/rebase-merge"],
+      "nonMatch": [{"script": "git rebase main", "output": "ok"}]
+    },
+    {
+      "rule": "git_rebase_no_changes",
+      "script": "git rebase --continue",
+      "output": "No changes - did you forget to use 'git add'?",
+      "expected": ["git rebase --skip"],
+      "nonMatch": [{"script": "git rebase --continue", "output": "Successfully rebased"}]
+    },
+    {
+      "rule": "git_remote_delete",
+      "script": "git remote delete origin",
+      "output": "error: Unknown subcommand: delete",
+      "expected": ["git remote remove origin"],
+      "nonMatch": [{"script": "git remote remove origin", "output": "ok"}]
+    },
+    {
+      "rule": "git_remote_seturl_add",
+      "script": "git remote set-url origin https://example.com/a.git",
+      "output": "fatal: No such remote 'origin'",
+      "expected": ["git remote add origin https://example.com/a.git"],
+      "nonMatch": [{"script": "git remote add origin url", "output": "ok"}]
+    },
+    {
+      "rule": "git_rm_local_modifications",
+      "script": "git rm foo.txt",
+      "output": "error: the following file has local modifications:\n    foo.txt\n(use --cached to keep the file, or -f to force removal)",
+      "expected": ["git rm --cached foo.txt", "git rm -f foo.txt"],
+      "nonMatch": [{"script": "git rm foo.txt", "output": "ok"}]
+    },
+    {
+      "rule": "git_rm_recursive",
+      "script": "git rm dir",
+      "output": "fatal: not removing 'dir' recursively without -r",
+      "expected": ["git rm -r dir"],
+      "nonMatch": [{"script": "git rm -r dir", "output": "ok"}]
+    },
+    {
+      "rule": "git_rm_staged",
+      "script": "git rm foo.txt",
+      "output": "error: the following file has changes staged in the index:\n    foo.txt\n(use --cached to keep the file, or -f to force removal)",
+      "expected": ["git rm --cached foo.txt", "git rm -f foo.txt"],
+      "nonMatch": [{"script": "git rm foo.txt", "output": "ok"}]
+    },
+    {
+      "rule": "git_stash",
+      "script": "git checkout main",
+      "output": "Please commit your changes or stash them before you switch branches.",
+      "expected": ["git stash && git checkout main"],
+      "nonMatch": [{"script": "git checkout main", "output": "Switched"}]
+    },
+    {
+      "rule": "git_stash_pop",
+      "script": "git stash pop",
+      "output": "error: Your local changes to the following files would be overwritten by merge",
+      "expected": ["git add --update && git stash pop && git reset ."],
+      "nonMatch": [{"script": "git stash pop", "output": "Dropped"}]
+    },
+    {
+      "rule": "git_tag_force",
+      "script": "git tag v1.0",
+      "output": "fatal: tag 'v1.0' already exists",
+      "expected": ["git tag --force v1.0"],
+      "nonMatch": [{"script": "git tag v1.0", "output": "ok"}]
+    },
+    {
+      "rule": "git_two_dashes",
+      "script": "git commit -amend",
+      "output": "error: did you mean `--amend` (with two dashes ?)",
+      "expected": ["git commit --amend"],
+      "nonMatch": [{"script": "git commit --amend", "output": "ok"}]
+    },
+    {
+      "rule": "go_run",
+      "script": "go run main",
+      "output": "go run: no go files listed",
+      "expected": ["go run main.go"],
+      "nonMatch": [{"script": "go run main.go", "output": "ok"}]
+    },
+    {
+      "rule": "go_unknown_command",
+      "script": "go bulid",
+      "output": "go: unknown command \"bulid\"",
+      "subprocess": {"go": "Go is a tool.\n\nThe commands are:\n\n\tbuild       compile packages\n\ttest        test packages\n"},
+      "expected": ["go build"],
+      "nonMatch": [{"script": "go build", "output": "ok"}]
+    },
+    {
+      "rule": "gradle_no_task",
+      "script": "gradle bld",
+      "output": "Task 'bld' not found in root project 'app'.",
+      "subprocess": {"gradle tasks": "----\nbuild - Assembles\nclean - Deletes\n\n"},
+      "expected": ["gradle build", "gradle clean"],
+      "nonMatch": [{"script": "gradle build", "output": "BUILD SUCCESSFUL"}]
+    },
+    {
+      "rule": "gradle_wrapper",
+      "script": "gradle build",
+      "output": "gradle: command not found",
+      "files": {"gradlew": "#!/bin/sh\n"},
+      "expected": ["./gradlew build"],
+      "nonMatch": [{"script": "gradle build", "output": "BUILD SUCCESSFUL"}]
+    },
+    {
+      "rule": "grep_arguments_order",
+      "script": "grep foo.txt pattern",
+      "output": "grep: pattern: No such file or directory",
+      "files": {"foo.txt": "pattern\n"},
+      "expected": ["grep pattern foo.txt"],
+      "nonMatch": [{"script": "grep pattern foo.txt", "output": "pattern"}]
+    },
+    {
+      "rule": "grep_recursive",
+      "script": "grep foo dir",
+      "output": "grep: dir: Is a directory",
+      "expected": ["grep -r foo dir"],
+      "nonMatch": [{"script": "grep foo bar.txt", "output": "ok"}]
+    },
+    {
+      "rule": "grunt_task_not_found",
+      "script": "grunt defaut",
+      "output": "Warning: Task \"defaut\" not found.",
+      "subprocess": {"grunt --help": "Available tasks\n  default  Default task\n\n"},
+      "expected": ["grunt default"],
+      "nonMatch": [{"script": "grunt default", "output": "Done."}]
+    },
+    {
+      "rule": "gulp_not_task",
+      "script": "gulp defaut",
+      "output": "Task 'defaut' is not in your gulpfile",
+      "subprocess": {"gulp --tasks-simple": "default\nbuild\n"},
+      "expected": ["gulp default", "gulp build"],
+      "nonMatch": [{"script": "gulp default", "output": "Finished"}]
+    },
+    {
+      "rule": "has_exists_script",
+      "script": "myscript.sh",
+      "output": "myscript.sh: command not found",
+      "files": {"myscript.sh": "#!/bin/sh\n"},
+      "expected": ["./myscript.sh"],
+      "nonMatch": [{"script": "missing.sh", "output": "command not found"}]
+    },
+    {
+      "rule": "heroku_multiple_apps",
+      "script": "heroku logs",
+      "output": "Multiple apps in git remotes\nhttps://devcenter.heroku.com/articles/multiple-environments\n    foo (heroku)\n    bar (heroku)\n",
+      "expected": ["heroku logs --app foo", "heroku logs --app bar"],
+      "nonMatch": [{"script": "heroku logs", "output": "ok"}]
+    },
+    {
+      "rule": "heroku_not_command",
+      "script": "heroku log",
+      "output": "log is not a heroku command.\nRun heroku _ to run heroku logs.",
+      "expected": ["heroku logs"],
+      "nonMatch": [{"script": "heroku logs", "output": "ok"}]
+    },
+    {
+      "rule": "history",
+      "script": "pytohn app.py",
+      "output": "not found",
+      "executables": ["python"],
+      "history": ["python app.py", "ls -la"],
+      "expected": ["python app.py"],
+      "nonMatch": [{"script": "zzzzzzzz", "output": "not found"}]
+    },
+    {
+      "rule": "hostscli",
+      "script": "hostscli block missing_site",
+      "output": "hostscli.errors.WebsiteImportError:\nNo Domain list found",
+      "expected": ["hostscli websites"],
+      "nonMatch": [{"script": "hostscli websites", "output": "ok"}]
+    },
+    {
+      "rule": "ifconfig_device_not_found",
+      "script": "ifconfig wlan9",
+      "output": "wlan9: error fetching interface information: Device not found",
+      "subprocess": {"ifconfig -a": "eth0      Link encap:Ethernet\nwlan0     Link encap:Ethernet\n"},
+      "expected": ["ifconfig wlan0"],
+      "nonMatch": [{"script": "ifconfig eth0", "output": "inet"}]
+    },
+    {
+      "rule": "java",
+      "script": "java Main.java",
+      "output": "Error: Could not find or load main class Main.java",
+      "expected": ["java Main"],
+      "nonMatch": [{"script": "java Main", "output": "ok"}]
+    },
+    {
+      "rule": "javac",
+      "script": "javac Main",
+      "output": "error: Class names, 'Main', are only accepted if annotation processing is explicitly requested",
+      "expected": ["javac Main.java"],
+      "nonMatch": [{"script": "javac Main.java", "output": "ok"}]
+    },
+    {
+      "rule": "lein_not_task",
+      "script": "lein rpl",
+      "output": "'rpl' is not a task. See 'lein help'.\n\nDid you mean this?\n         repl\n",
+      "expected": ["lein repl"],
+      "nonMatch": [{"script": "lein repl", "output": "ok"}]
+    },
+    {
+      "rule": "ln_no_hard_link",
+      "script": "ln dirA dirB",
+      "output": "ln: 'dirA': hard link not allowed for directory",
+      "expected": ["ln -s dirA dirB"],
+      "nonMatch": [{"script": "ln fileA fileB", "output": "ok"}]
+    },
+    {
+      "rule": "ln_s_order",
+      "script": "ln -s existing.txt newlink",
+      "output": "ln: failed to create symbolic link 'existing.txt': File exists",
+      "files": {"existing.txt": "hi\n"},
+      "expected": ["ln -s newlink existing.txt"],
+      "nonMatch": [{"script": "ln -s a b", "output": "ok"}]
+    },
+    {
+      "rule": "long_form_help",
+      "script": "mycmd -h",
+      "output": "Try 'mycmd --help' for more information.",
+      "expected": ["mycmd --help"],
+      "nonMatch": [{"script": "mycmd", "output": "ok"}]
+    },
+    {
+      "rule": "ls_all",
+      "script": "ls empty_dir",
+      "output": "",
+      "expected": ["ls -A empty_dir"],
+      "nonMatch": [{"script": "ls", "output": "file.txt"}]
+    },
+    {
+      "rule": "ls_lah",
+      "script": "ls foo",
+      "output": "foo",
+      "expected": ["ls -lah foo"],
+      "nonMatch": [{"script": "ls -la foo", "output": "foo"}]
+    },
+    {
+      "rule": "man",
+      "script": "man read",
+      "output": "No manual entry for read",
+      "expected": ["read --help"],
+      "nonMatch": [{"script": "man", "output": "What manual page do you want?"}]
+    },
+    {
+      "rule": "man_no_space",
+      "script": "mandiff",
+      "output": "mandiff: command not found",
+      "expected": ["man diff"],
+      "nonMatch": [{"script": "man diff", "output": "ok"}]
+    },
+    {
+      "rule": "mercurial",
+      "script": "hg comit",
+      "output": "hg: unknown command 'comit'\n(did you mean one of commit, import?)",
+      "expected": ["hg commit"],
+      "nonMatch": [{"script": "hg status", "output": "ok"}]
+    },
+    {
+      "rule": "missing_space_before_subcommand",
+      "script": "npminstall",
+      "output": "npminstall: command not found",
+      "executables": ["npm", "git"],
+      "expected": ["npm install"],
+      "nonMatch": [{"script": "npm install", "output": "ok"}]
+    },
+    {
+      "rule": "mkdir_p",
+      "script": "mkdir a/b/c",
+      "output": "mkdir: cannot create directory 'a/b/c': No such file or directory",
+      "expected": ["mkdir -p a/b/c"],
+      "nonMatch": [{"script": "mkdir a", "output": "ok"}]
+    },
+    {
+      "rule": "mvn_no_command",
+      "script": "mvn",
+      "output": "[ERROR] No goals have been specified for this build.",
+      "expected": ["mvn clean package", "mvn clean install"],
+      "nonMatch": [{"script": "mvn test", "output": "ok"}]
+    },
+    {
+      "rule": "mvn_unknown_lifecycle_phase",
+      "script": "mvn pakage",
+      "output": "[ERROR] Unknown lifecycle phase \"pakage\". Available lifecycle phases are: validate, compile, test, package -> [Help 1]",
+      "expected": ["mvn package"],
+      "nonMatch": [{"script": "mvn test", "output": "ok"}]
+    },
+    {
+      "rule": "nixos_cmd_not_found",
+      "script": "htop",
+      "output": "The program 'htop' is currently not installed. You can install it by typing:\n  nix-env -iA nixos.htop",
+      "expected": ["nix-env -iA nixos.htop && htop"],
+      "nonMatch": [{"script": "htop", "output": "ok"}]
+    },
+    {
+      "rule": "no_command",
+      "script": "puthon app.py",
+      "output": "puthon: command not found",
+      "executables": ["python", "pytest"],
+      "history": ["python app.py"],
+      "expected": ["python app.py"],
+      "nonMatch": [{"script": "python app.py", "output": "ok"}]
+    },
+    {
+      "rule": "no_such_file",
+      "script": "mv foo bar/baz/qux",
+      "output": "mv: cannot move 'foo' to 'bar/baz/qux': No such file or directory",
+      "expected": ["mkdir -p bar/baz && mv foo bar/baz/qux"],
+      "nonMatch": [{"script": "mv foo bar", "output": "ok"}]
+    },
+    {
+      "rule": "npm_missing_script",
+      "script": "npm run bild",
+      "output": "npm ERR! missing script: bild\n",
+      "npmScripts": ["build", "test"],
+      "expected": ["npm run build"],
+      "nonMatch": [{"script": "npm test", "output": "ok"}]
+    },
+    {
+      "rule": "npm_run_script",
+      "script": "npm build",
+      "output": "Usage: npm <command>",
+      "npmScripts": ["build", "test"],
+      "expected": ["npm run-script build"],
+      "nonMatch": [{"script": "npm run build", "output": "ok"}]
+    },
+    {
+      "rule": "npm_wrong_command",
+      "script": "npm urgrade",
+      "output": "Usage: npm <command>\nwhere <command> is one of:\n    access, adduser, upgrade, install\n",
+      "expected": ["npm upgrade"],
+      "nonMatch": [{"script": "npm install", "output": "ok"}]
+    },
+    {
+      "rule": "omnienv_no_such_command",
+      "script": "pyenv list",
+      "output": "pyenv: no such command `list'",
+      "subprocess": {"pyenv commands": "install\nversions\n"},
+      "expected": ["pyenv versions", "pyenv install --list", "pyenv install", "pyenv versions"],
+      "nonMatch": [{"script": "pyenv versions", "output": "ok"}]
+    },
+    {
+      "rule": "open",
+      "script": "open github.com",
+      "output": "The file ~/github.com does not exist.",
+      "expected": ["open http://github.com"],
+      "nonMatch": [{"script": "ls", "output": ""}]
+    },
+    {
+      "rule": "pacman",
+      "script": "htop",
+      "output": "zsh: command not found: htop",
+      "pkgfile": {"htop": ["extra/htop"]},
+      "expectedPrefix": "pacman -S ",
+      "nonMatch": [{"script": "htop", "output": "ok"}]
+    },
+    {
+      "rule": "pacman_invalid_option",
+      "script": "pacman -s foo",
+      "output": "error: invalid option '-s'",
+      "expected": ["pacman -S foo"],
+      "nonMatch": [{"script": "pacman -S foo", "output": "ok"}]
+    },
+    {
+      "rule": "pacman_not_found",
+      "script": "pacman -S llc",
+      "output": "error: target not found: llc",
+      "pkgfile": {"llc": ["extra/llvm"]},
+      "expected": ["pacman -S extra/llvm"],
+      "nonMatch": [{"script": "pacman -S vim", "output": "ok"}]
+    },
+    {
+      "rule": "path_from_history",
+      "script": "cat abs_target.txt",
+      "output": "cat: abs_target.txt: No such file or directory",
+      "files": {"home/abs_target.txt": "hi"},
+      "historyContainsHomePath": "~/abs_target.txt",
+      "expectedContains": "abs_target.txt",
+      "nonMatch": [{"script": "cat ok.txt", "output": "hi"}]
+    },
+    {
+      "rule": "php_s",
+      "script": "php -s localhost:8000",
+      "output": "Invalid option -s",
+      "expected": ["php -S localhost:8000"],
+      "nonMatch": [{"script": "php -S localhost:8000", "output": "ok"}]
+    },
+    {
+      "rule": "pip_install",
+      "script": "pip install requests",
+      "output": "Permission denied",
+      "expected": ["pip install --user requests"],
+      "nonMatch": [{"script": "pip list", "output": "ok"}]
+    },
+    {
+      "rule": "pip_unknown_command",
+      "script": "pip instatl requests",
+      "output": "ERROR: unknown command \"instatl\" - maybe you meant \"install\"",
+      "expected": ["pip install requests"],
+      "nonMatch": [{"script": "pip install requests", "output": "ok"}]
+    },
+    {
+      "rule": "port_already_in_use",
+      "script": "python -m http.server 8080",
+      "output": "OSError: [Errno 98] bind on address ('0.0.0.0', 8080)",
+      "subprocess": {"lsof -i :8080": "COMMAND PID USER\npython 12345 user\n"},
+      "expected": ["kill 12345 && python -m http.server 8080"],
+      "nonMatch": [{"script": "python -m http.server", "output": "Serving"}]
+    },
+    {
+      "rule": "prove_recursively",
+      "script": "prove subdir",
+      "output": "NOTESTS",
+      "dirs": ["subdir"],
+      "expected": ["prove -r subdir"],
+      "nonMatch": [{"script": "prove -r subdir", "output": "NOTESTS"}]
+    },
+    {
+      "rule": "python_command",
+      "script": "script.py",
+      "output": "script.py: command not found",
+      "expected": ["python script.py"],
+      "nonMatch": [{"script": "python script.py", "output": "ok"}]
+    },
+    {
+      "rule": "python_execute",
+      "script": "python app",
+      "output": "python: can't open file 'app': No such file",
+      "expected": ["python app.py"],
+      "nonMatch": [{"script": "python app.py", "output": "ok"}]
+    },
+    {
+      "rule": "python_module_error",
+      "script": "python app.py",
+      "output": "Traceback...\nModuleNotFoundError: No module named 'requests'",
+      "expected": ["pip install requests && python app.py"],
+      "nonMatch": [{"script": "python app.py", "output": "ok"}]
+    },
+    {
+      "rule": "quotation_marks",
+      "script": "git commit -m 'My Message\"",
+      "output": "unmatched quote",
+      "expected": ["git commit -m \"My Message\""],
+      "nonMatch": [{"script": "git commit -m \"My Message\"", "output": "ok"}]
+    },
+    {
+      "rule": "rails_migrations_pending",
+      "script": "rails test",
+      "output": "Migrations are pending. To resolve this issue, run:\n\n        bin/rails db:migrate RAILS_ENV=test\n",
+      "expected": ["bin/rails db:migrate RAILS_ENV=test && rails test"],
+      "nonMatch": [{"script": "rails test", "output": "0 failures"}]
+    },
+    {
+      "rule": "react_native_command_unrecognized",
+      "script": "react-native stats",
+      "output": "Unrecognized command 'stats'",
+      "subprocess": {"react-native --help": "Commands:\n  start  starts packager\n  run-ios  runs ios\n"},
+      "expected": ["react-native start", "react-native run-ios"],
+      "nonMatch": [{"script": "react-native start", "output": "ok"}]
+    },
+    {
+      "rule": "remove_shell_prompt_literal",
+      "script": "$ git status",
+      "output": "bash: $: command not found...",
+      "expected": ["git status"],
+      "nonMatch": [{"script": "git status", "output": "ok"}]
+    },
+    {
+      "rule": "remove_trailing_cedilla",
+      "script": "lsç",
+      "output": "lsç: command not found",
+      "expected": ["ls"],
+      "nonMatch": [{"script": "ls", "output": "ok"}]
+    },
+    {
+      "rule": "rm_dir",
+      "script": "rm subdir",
+      "output": "rm: cannot remove 'subdir': Is a directory",
+      "expected": ["rm -rf subdir"],
+      "nonMatch": [{"script": "rm file.txt", "output": "ok"}]
+    },
+    {
+      "rule": "rm_root",
+      "script": "rm -rf /",
+      "output": "rm: it is dangerous to operate recursively on '/'\nrm: use --no-preserve-root to override this failsafe",
+      "expected": ["rm -rf / --no-preserve-root"],
+      "nonMatch": [{"script": "rm -rf /tmp/foo", "output": ""}]
+    },
+    {
+      "rule": "scm_correction",
+      "script": "hg log",
+      "output": "abort: no repository found",
+      "dirs": [".git"],
+      "expected": ["git log"],
+      "nonMatch": [{"script": "git log", "output": "commit"}]
+    },
+    {
+      "rule": "sed_unterminated_s",
+      "script": "sed s/foo/bar file.txt",
+      "output": "sed: -e expression #1, char 9: unterminated `s' command",
+      "expected": ["sed s/foo/bar/ file.txt"],
+      "nonMatch": [{"script": "sed s/foo/bar/ file.txt", "output": "ok"}]
+    },
+    {
+      "rule": "sl_ls",
+      "script": "sl",
+      "output": "sl: command not found",
+      "expected": ["ls"],
+      "nonMatch": [{"script": "ls", "output": ""}]
+    },
+    {
+      "rule": "ssh_known_hosts",
+      "script": "ssh user@host",
+      "output": "@@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!\nOffending RSA key in known_hosts:1",
+      "expected": ["ssh user@host"],
+      "nonMatch": [{"script": "ls", "output": "WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!"}]
+    },
+    {
+      "rule": "sudo",
+      "script": "apt-get update",
+      "output": "E: Permission denied",
+      "expected": ["sudo apt-get update"],
+      "nonMatch": [{"script": "sudo apt-get update", "output": "permission denied"}]
+    },
+    {
+      "rule": "sudo_command_from_user_path",
+      "script": "sudo npm install",
+      "output": "sudo: npm: command not found",
+      "executables": ["npm"],
+      "expected": ["sudo env \"PATH=$PATH\" npm install"],
+      "nonMatch": [{"script": "sudo npm install", "output": "ok"}]
+    },
+    {
+      "rule": "switch_lang",
+      "script": "λσ -λα",
+      "output": "λσ: command not found",
+      "expected": ["ls -la"],
+      "nonMatch": [{"script": "ls -la", "output": "not found"}]
+    },
+    {
+      "rule": "systemctl",
+      "script": "systemctl nginx status",
+      "output": "Unknown operation 'nginx'.",
+      "expected": ["systemctl status nginx"],
+      "nonMatch": [{"script": "systemctl status nginx", "output": "active"}]
+    },
+    {
+      "rule": "terraform_init",
+      "script": "terraform plan",
+      "output": "Error: Initialization required. Please run \"terraform init\".",
+      "expected": ["terraform init && terraform plan"],
+      "nonMatch": [{"script": "terraform plan", "output": "No changes"}]
+    },
+    {
+      "rule": "terraform_no_command",
+      "script": "terraform plna",
+      "output": "Terraform has no command named \"plna\". Did you mean \"plan\"?",
+      "expected": ["terraform plan"],
+      "nonMatch": [{"script": "terraform plan", "output": "ok"}]
+    },
+    {
+      "rule": "test.py",
+      "script": "test.py",
+      "output": "test.py: command not found",
+      "expected": ["pytest"],
+      "nonMatch": [{"script": "pytest", "output": "ok"}]
+    },
+    {
+      "rule": "tmux",
+      "script": "tmux list",
+      "output": "ambiguous command: list, could be: list-buffers, list-clients",
+      "expected": ["tmux list-clients", "tmux list-buffers"],
+      "nonMatch": [{"script": "tmux ls", "output": "ok"}]
+    },
+    {
+      "rule": "touch",
+      "script": "touch dir/file.txt",
+      "output": "touch: cannot touch 'dir/file.txt': No such file or directory",
+      "expected": ["mkdir -p dir && touch dir/file.txt"],
+      "nonMatch": [{"script": "touch file.txt", "output": ""}]
+    },
+    {
+      "rule": "tsuru_login",
+      "script": "tsuru app-list",
+      "output": "Error: You're not authenticated or your session has expired.",
+      "expected": ["tsuru login && tsuru app-list"],
+      "nonMatch": [{"script": "tsuru app-list", "output": "ok"}]
+    },
+    {
+      "rule": "tsuru_not_command",
+      "script": "tsuru app-lst",
+      "output": "tsuru: \"app-lst\" is not a tsuru command. See \"tsuru help\".\n\nDid you mean?\n\tapp-list\n",
+      "expected": ["tsuru app-list"],
+      "nonMatch": [{"script": "tsuru app-list", "output": "ok"}]
+    },
+    {
+      "rule": "unknown_command",
+      "script": "hdfs dfs ls",
+      "output": "ls: Unknown command\nDid you mean -ls?",
+      "expected": ["hdfs dfs -ls"],
+      "nonMatch": [{"script": "hdfs dfs -ls", "output": "ok"}]
+    },
+    {
+      "rule": "unsudo",
+      "script": "sudo makepkg",
+      "output": "ERROR: You cannot perform this operation as root",
+      "expected": ["makepkg"],
+      "nonMatch": [{"script": "makepkg", "output": "you cannot perform this operation as root"}]
+    },
+    {
+      "rule": "vagrant_up",
+      "script": "vagrant ssh web",
+      "output": "VM must be running to open SSH connection. Run `vagrant up` to start this virtual machine.",
+      "expected": ["vagrant up web && vagrant ssh web", "vagrant up && vagrant ssh web"],
+      "nonMatch": [{"script": "vagrant status", "output": "running"}]
+    },
+    {
+      "rule": "whois",
+      "script": "whois https://en.wikipedia.org/",
+      "output": "No whois server",
+      "expected": ["whois en.wikipedia.org"],
+      "nonMatch": [{"script": "ls", "output": ""}]
+    },
+    {
+      "rule": "workon_doesnt_exists",
+      "script": "workon myproj",
+      "output": "ERROR: Environment 'myproj' does not exist.",
+      "expected": ["mkvirtualenv myproj"],
+      "nonMatch": [{"script": "ls", "output": ""}]
+    },
+    {
+      "rule": "wrong_hyphen_before_subcommand",
+      "script": "git-log",
+      "output": "git-log: command not found",
+      "executables": ["git", "apt"],
+      "expected": ["git log"],
+      "nonMatch": [{"script": "git log", "output": ""}]
+    },
+    {
+      "rule": "yarn_alias",
+      "script": "yarn rm lodash",
+      "output": "error Command \"rm\" not found. Did you mean `yarn remove`?",
+      "expected": ["yarn remove lodash"],
+      "nonMatch": [{"script": "yarn remove lodash", "output": "ok"}]
+    },
+    {
+      "rule": "yarn_command_not_found",
+      "script": "yarn require lodash",
+      "output": "error Command \"require\" not found.",
+      "expected": ["yarn add lodash"],
+      "nonMatch": [{"script": "yarn add lodash", "output": "ok"}]
+    },
+    {
+      "rule": "yarn_command_replaced",
+      "script": "yarn install foo",
+      "output": "error Use `yarn add` to add a dependency. Run \"yarn add foo\" instead",
+      "expected": ["yarn add foo"],
+      "nonMatch": [{"script": "yarn add foo", "output": "ok"}]
+    },
+    {
+      "rule": "yarn_help",
+      "script": "yarn help add",
+      "output": "Visit https://yarnpkg.com/en/docs/cli/add for documentation about this command.",
+      "expectedAnyOf": ["xdg-open https://yarnpkg.com/en/docs/cli/add", "open https://yarnpkg.com/en/docs/cli/add", "cmd /c start https://yarnpkg.com/en/docs/cli/add"],
+      "nonMatch": [{"script": "yarn add foo", "output": "ok"}]
+    },
+    {
+      "rule": "yum_invalid_operation",
+      "script": "yum instll vim",
+      "output": "No such command: instll.",
+      "subprocess": {"yum": "List of Commands:\n\ninstall   Install a package\nremove    Remove a package\n"},
+      "expected": ["yum install vim"],
+      "nonMatch": [{"script": "yum install vim", "output": "ok"}]
+    },
+    {
+      "rule": "colcon_build",
+      "script": "colcon build --package-select my_pkg",
+      "output": "colcon build: error: unrecognized arguments: --package-select",
+      "expected": ["colcon build --packages-select my_pkg"],
+      "nonMatch": [{"script": "colcon build --packages-select my_pkg", "output": "Summary: 1 package finished"}]
+    },
+    {
+      "rule": "ros1_to_ros2",
+      "script": "rostopic echo /chatter",
+      "output": "rostopic: command not found",
+      "env": {"ROS_DISTRO": "humble"},
+      "expected": ["ros2 topic echo /chatter"],
+      "nonMatch": [{"script": "ros2 topic echo /chatter", "output": "data: hello"}]
+    },
+    {
+      "rule": "ros2_name_leading_slash",
+      "script": "ros2 node info talker",
+      "output": "Invalid node name: node name must start with a '/'",
+      "expected": ["ros2 node info /talker"],
+      "nonMatch": [{"script": "ros2 node info /talker", "output": "/talker\n  Subscribers:"}]
+    },
+    {
+      "rule": "ros2_unknown_command",
+      "script": "ros2 topic ls",
+      "output": "usage: ros2 topic [-h]\nros2 topic: error: argument subcommand: invalid choice: 'ls' (choose from 'bw', 'delay', 'echo', 'find', 'hz', 'info', 'list', 'pub', 'type')",
+      "expected": ["ros2 topic list"],
+      "nonMatch": [{"script": "ros2 topic list -t", "output": "/parameter_events [rcl_interfaces/msg/ParameterEvent]"}]
+    },
+    {
+      "rule": "ros_not_sourced",
+      "script": "ros2 topic list",
+      "output": "bash: ros2: command not found",
+      "env": {"ROS_DISTRO": "humble", "OOPS_SHELL": "bash"},
+      "expected": ["source /opt/ros/humble/setup.bash && ros2 topic list"],
+      "nonMatch": [{"script": "ros2 topic list", "output": "/parameter_events"}]
+    },
+    {
+      "rule": "terraform_fmt_and_flags",
+      "script": "terraform apply auto-approve",
+      "output": "Too many command line arguments. Did you mean to use -target?",
+      "expected": ["terraform apply -auto-approve"],
+      "nonMatch": [{"script": "terraform apply -auto-approve", "output": "Apply complete!"}]
+    },
+    {
+      "rule": "terraform_force_unlock",
+      "script": "terraform apply",
+      "output": "Error: Error acquiring the state lock\n\nLock Info:\n  ID:        a1b2c3d4-e5f6-7890-abcd-ef1234567890\n  Path:      terraform.tfstate\n",
+      "expected": [
+        "terraform force-unlock a1b2c3d4-e5f6-7890-abcd-ef1234567890 && terraform apply",
+        "terraform force-unlock -force a1b2c3d4-e5f6-7890-abcd-ef1234567890 && terraform apply"
+      ],
+      "nonMatch": [{"script": "terraform apply", "output": "Apply complete!"}]
+    },
+    {
+      "rule": "terraform_subcommand",
+      "script": "terraform workspace switch dev",
+      "output": "Usage: terraform [global options] workspace <subcommand> [args]",
+      "expected": ["terraform workspace select dev"],
+      "nonMatch": [{"script": "terraform workspace select dev", "output": "Switched to workspace \"dev\"."}]
+    },
+    {
+      "rule": "terraform_workspace",
+      "script": "terraform workspace select staging",
+      "output": "Workspace \"staging\" does not exist.",
+      "expected": ["terraform workspace new staging"],
+      "nonMatch": [{"script": "terraform workspace list", "output": "* default"}]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# User-requested exclusion: keep local docs/ out of remote pushes
+/docs/
+
+# Node.js installed packages & OS clutter
+javascript/node_modules/
+.DS_Store
+Thumbs.db
+
+# Python caches & temporary pytest artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+python/pytest-of-*/

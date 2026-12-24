@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>oops</id>
+    <version>1.0.0</version>
+    <packageSourceUrl>https://github.com/oops-cli/oops/tree/main/packaging/chocolatey</packageSourceUrl>
+    <owners>oops-contributors</owners>
+    <title>oops - Command Line Autocorrect</title>
+    <authors>oops contributors</authors>
+    <projectUrl>https://github.com/oops-cli/oops</projectUrl>
+    <copyright>Copyright (c) 2026 oops contributors</copyright>
+    <licenseUrl>https://opensource.org/licenses/MIT</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/oops-cli/oops</projectSourceUrl>
+    <docsUrl>https://github.com/oops-cli/oops/tree/main/docs</docsUrl>
+    <bugTrackerUrl>https://github.com/oops-cli/oops/issues</bugTrackerUrl>
+    <tags>oops cli shell autocorrect powershell command-line productivity choco</tags>
+    <summary>Magnificent cross-platform app which corrects your previous console command (`oops` by default, customizable).</summary>
+    <description>
+`oops` corrects typos and common errors in your previous console command across PowerShell, Bash, Zsh, Fish, and tcsh.
+
+Features:
+- 178 built-in correction rules (git, choco, brew, apt, npm, pip, cargo, docker, ros2, terraform, coreutils, and more)
+- Default `oops` alias, customizable via `oops --alias &lt;name&gt;` or `OOPS_ALIAS` or `/AliasName:&lt;name&gt;` Chocolatey parameter
+- Cross-platform configuration stored in `$env:USERPROFILE\.config\oops` or `$env:OOPS_CONFIG_DIR`
+    </description>
+    <releaseNotes>https://github.com/oops-cli/oops/releases/tag/v1.0.0</releaseNotes>
+    <dependencies>
+      <dependency id="python3" version="3.10.0" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+    <file src="legal\**" target="legal" />
+  </files>
+</package>

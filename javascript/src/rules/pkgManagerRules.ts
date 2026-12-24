@@ -1,0 +1,710 @@
+/** Bundled package-manager rules (32 rules: apt, brew, choco, composer, conda, dnf, gem, nix, npm, omnienv, pacman, pip, yarn, yum). */
+
+import { getRuntime } from "../platform/runtime.js";
+import { shell } from "../shells/index.js";
+import {
+  aptAvailable,
+  archlinuxEnv,
+  brewAvailable,
+  chocoAvailable,
+  dnfAvailable,
+  getBrewPathPrefix,
+  getChocoPackageArg,
+  getNpmScripts,
+  getPkgfile,
+  nixAvailable,
+  npmAvailable,
+  sudoSupportFix,
+  sudoSupportMatch,
+  yumAvailable,
+} from "../specific/index.js";
+import type { Command, RuleDefinition } from "../types.js";
+import {
+  cache,
+  forApp,
+  getClosest,
+  memoize,
+  replaceArgument,
+  replaceCommand,
+  which,
+} from "../utils.js";
+import { runCommandLines } from "./_helpers.js";
+
+function aptExecutable(command: Command): string {
+  const parts = command.scriptParts;
+  if (parts.length > 1 && parts[0] === "sudo") return parts[1]!;
+  return parts[0] ?? "";
+}
+
+const getAptPackage = memoize((executable: string): string | null => {
+  if (!executable || getRuntime().isBrowser) return null;
+  const lines = runCommandLines([
+    "python3",
+    "-c",
+    "import CommandNotFound, sys; pkgs = CommandNotFound.CommandNotFound().get_packages(sys.argv[1]); print(pkgs[0][0] if pkgs else '')",
+    executable,
+  ]);
+  const pkg = lines[0]?.trim();
+  return pkg ? pkg : null;
+});
+
+function parseAptOperations(lines: string[]): string[] {
+  const ops: string[] = [];
+  let inList = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (inList && line) {
+      ops.push(line.split(/\s+/)[0]!);
+    } else if (line.startsWith("Basic commands:") || line.startsWith("Most used commands:")) {
+      inList = true;
+    }
+  }
+  return ops;
+}
+
+function parseAptGetAndCacheOperations(lines: string[]): string[] {
+  const ops: string[] = [];
+  let inList = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (inList) {
+      if (!line) return ops;
+      ops.push(line.split(/\s+/)[0]!);
+    } else if (line.startsWith("Commands:") || line.startsWith("Most used commands:")) {
+      inList = true;
+    }
+  }
+  return ops;
+}
+
+const BREW_FALLBACK_COMMANDS = [
+  "info",
+  "home",
+  "options",
+  "install",
+  "uninstall",
+  "search",
+  "list",
+  "update",
+  "upgrade",
+  "pin",
+  "unpin",
+  "doctor",
+  "create",
+  "edit",
+  "cask",
+];
+
+function getBrewCommands(): string[] {
+  const rt = getRuntime();
+  const prefix = getBrewPathPrefix();
+  if (prefix) {
+    try {
+      let cmdDir = `${prefix}/Homebrew/Library/Homebrew/cmd`;
+      if (!rt.isDir(cmdDir)) {
+        const alt = rt.joinPath(prefix, "Library", "Homebrew", "cmd");
+        if (rt.isDir(alt)) cmdDir = alt;
+      }
+      const cmds = rt
+        .readDir(cmdDir)
+        .filter((e) => e.name.endsWith(".rb") || e.name.endsWith(".sh"))
+        .map((e) => e.name.slice(0, -3));
+
+      let tapsDir = `${prefix}/Homebrew/Library/Taps`;
+      if (!rt.isDir(tapsDir)) {
+        const alt = rt.joinPath(prefix, "Library", "Taps");
+        if (rt.isDir(alt)) tapsDir = alt;
+        else return cmds;
+      }
+      for (const userEntry of rt.readDir(tapsDir).filter((e) => e.isDir)) {
+        const userDir = rt.joinPath(tapsDir, userEntry.name);
+        for (const tapEntry of rt
+          .readDir(userDir)
+          .filter((e) => e.isDir && e.name.startsWith("homebrew-"))) {
+          const tapCmdDir = rt.joinPath(tapsDir, userEntry.name, tapEntry.name, "cmd");
+          if (rt.isDir(tapCmdDir)) {
+            for (const f of rt.readDir(tapCmdDir)) {
+              if (f.name.startsWith("brew-") && f.name.endsWith(".rb")) {
+                cmds.push(f.name.replace("brew-", "").replace(".rb", ""));
+              }
+            }
+          }
+        }
+      }
+      return cmds;
+    } catch {
+      // Fallback to default core brew subcommands
+    }
+  }
+  return [...BREW_FALLBACK_COMMANDS];
+}
+
+function getDnfOperations(): string[] {
+  const helpText = runCommandLines(["dnf", "--help"]).join("\n");
+  const out: string[] = [];
+  const re = /^([a-z-]+) +/gm;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(helpText)) !== null) {
+    out.push(m[1]!);
+  }
+  return out;
+}
+
+function readGemCommands(): string[] {
+  const out: string[] = [];
+  for (const line of runCommandLines(["gem", "help", "commands"])) {
+    if (line.startsWith("    ")) {
+      const cmd = line.trim().split(" ")[0];
+      if (cmd) out.push(cmd);
+    }
+  }
+  return out;
+}
+
+function getGemCommands(): string[] {
+  const gemPath = which("gem");
+  if (gemPath) {
+    return cache([gemPath], "gem_unknown_command.getAllCommands", readGemCommands)();
+  }
+  return readGemCommands();
+}
+
+function readOmnienvCommands(app: string): string[] {
+  return runCommandLines([app, "commands"])
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function readYarnTasks(): string[] {
+  const out: string[] = [];
+  let shouldYield = false;
+  for (const raw of runCommandLines(["yarn", "--help"])) {
+    const line = raw.trim();
+    if (line.includes("Commands:")) {
+      shouldYield = true;
+      continue;
+    }
+    if (shouldYield && line.includes("- ")) {
+      const last = line.split(" ").at(-1);
+      if (last) out.push(last);
+    }
+  }
+  return out;
+}
+
+function getYarnTasks(): string[] {
+  const yarnPath = which("yarn");
+  if (yarnPath) {
+    return cache([yarnPath], "yarn_command_not_found.getAllTasks", readYarnTasks)();
+  }
+  return readYarnTasks();
+}
+
+function readYumOperations(): string[] {
+  const lines = runCommandLines(["yum"]);
+  const idx = lines.findIndex((line) => line.startsWith("List of Commands:"));
+  if (idx === -1) return [];
+  const out: string[] = [];
+  for (const line of lines.slice(idx + 2)) {
+    if (!line.trim()) break;
+    const first = line.trim().split(" ")[0];
+    if (first) out.push(first);
+  }
+  return out;
+}
+
+function getYumOperations(): string[] {
+  const yumPath = which("yum");
+  if (yumPath) {
+    return cache([yumPath], "yum_invalid_operation.getOperations", readYumOperations)();
+  }
+  return readYumOperations();
+}
+
+export const pkgManagerRules: RuleDefinition[] = [
+  {
+    name: "apt_get",
+    enabledByDefault: aptAvailable,
+    match: (cmd) => {
+      const output = cmd.output ?? "";
+      if (output.includes("not found") || output.includes("not installed")) {
+        const exe = aptExecutable(cmd);
+        return Boolean(exe && !which(exe) && getAptPackage(exe));
+      }
+      return false;
+    },
+    getNewCommand: (cmd) => {
+      const name = getAptPackage(aptExecutable(cmd));
+      return shell.and_(`sudo apt-get install ${name}`, cmd.script);
+    },
+  },
+  {
+    name: "apt_get_search",
+    enabledByDefault: aptAvailable,
+    match: forApp(["apt-get"], (cmd) => cmd.script.startsWith("apt-get search")),
+    getNewCommand: (cmd) => cmd.script.replace(/^apt-get/, "apt-cache"),
+  },
+  {
+    name: "apt_invalid_operation",
+    enabledByDefault: aptAvailable,
+    match: sudoSupportMatch(
+      forApp(["apt", "apt-get", "apt-cache"], (cmd) =>
+        (cmd.output ?? "").includes("E: Invalid operation"),
+      ),
+    ),
+    getNewCommand: sudoSupportFix((cmd) => {
+      const tokens = (cmd.output ?? "").trim().split(/\s+/);
+      const invalidOp = tokens.at(-1) ?? "";
+      if (invalidOp === "uninstall") {
+        return [cmd.script.replace("uninstall", "remove")];
+      }
+      const app = cmd.scriptParts[0] ?? "apt";
+      const lines = runCommandLines([app, "--help"]);
+      const ops =
+        app === "apt" ? parseAptOperations(lines) : parseAptGetAndCacheOperations(lines);
+      return replaceCommand(cmd, invalidOp, ops);
+    }),
+  },
+  {
+    name: "apt_list_upgradable",
+    enabledByDefault: aptAvailable,
+    match: sudoSupportMatch(
+      forApp(["apt"], (cmd) => (cmd.output ?? "").includes("apt list --upgradable")),
+    ),
+    getNewCommand: sudoSupportFix(() => "apt list --upgradable"),
+  },
+  {
+    name: "apt_upgrade",
+    enabledByDefault: aptAvailable,
+    match: sudoSupportMatch(
+      forApp(
+        ["apt"],
+        (cmd) =>
+          cmd.script === "apt list --upgradable" &&
+          (cmd.output ?? "").trim().split("\n").length > 1,
+      ),
+    ),
+    getNewCommand: sudoSupportFix(() => "apt upgrade"),
+  },
+  {
+    name: "brew_cask_dependency",
+    enabledByDefault: brewAvailable,
+    match: forApp(
+      ["brew"],
+      (cmd) =>
+        cmd.scriptParts.includes("install") &&
+        (cmd.output ?? "").includes("brew cask install"),
+    ),
+    getNewCommand: (cmd) => {
+      const lines = (cmd.output ?? "")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l.startsWith("brew cask install"));
+      const caskScript = lines.length > 1 ? shell.and_(...lines) : (lines[0] ?? "");
+      return shell.and_(caskScript, cmd.script);
+    },
+  },
+  {
+    name: "brew_install",
+    enabledByDefault: brewAvailable,
+    match: forApp(["brew"], (cmd) => {
+      const output = cmd.output ?? "";
+      return (
+        cmd.script.includes("install") &&
+        output.includes("No available formula") &&
+        output.includes("Did you mean")
+      );
+    }, 2),
+    getNewCommand: (cmd) => {
+      const m = /Warning: No available formula with the name "(?:[^"]+)". Did you mean (.+)\?/.exec(
+        cmd.output ?? "",
+      );
+      if (!m) return [];
+      const suggestions = m[1]!.replace(/ or /g, ", ").split(", ");
+      return suggestions.map((formula) => `brew install ${formula}`);
+    },
+  },
+  {
+    name: "brew_link",
+    match: forApp(
+      ["brew"],
+      (cmd) =>
+        (cmd.scriptParts[1] === "ln" || cmd.scriptParts[1] === "link") &&
+        (cmd.output ?? "").includes("brew link --overwrite --dry-run"),
+      2,
+    ),
+    getNewCommand: (cmd) => {
+      const parts = cmd.scriptParts;
+      parts[1] = "link";
+      parts.splice(2, 0, "--overwrite", "--dry-run");
+      return parts.join(" ");
+    },
+  },
+  {
+    name: "brew_reinstall",
+    match: forApp(["brew"], (cmd) => {
+      const output = cmd.output ?? "";
+      return (
+        cmd.script.includes("install") &&
+        /Warning: (?:.(?!is ))+ is already installed and up-to-date/.test(output) &&
+        /To reinstall (?:(?!, ).)+, run `brew reinstall [^`]+`/.test(output)
+      );
+    }, 2),
+    getNewCommand: (cmd) => cmd.script.replace("install", "reinstall"),
+  },
+  {
+    name: "brew_uninstall",
+    match: forApp(
+      ["brew"],
+      (cmd) =>
+        (cmd.scriptParts[1] === "uninstall" ||
+          cmd.scriptParts[1] === "rm" ||
+          cmd.scriptParts[1] === "remove") &&
+        (cmd.output ?? "").includes("brew uninstall --force"),
+      2,
+    ),
+    getNewCommand: (cmd) => {
+      const parts = cmd.scriptParts;
+      parts[1] = "uninstall";
+      parts.splice(2, 0, "--force");
+      return parts.join(" ");
+    },
+  },
+  {
+    name: "brew_unknown_command",
+    enabledByDefault: brewAvailable,
+    match: (cmd) => {
+      const output = cmd.output ?? "";
+      if (cmd.script.includes("brew") && output.includes("Unknown command")) {
+        const m = /Error: Unknown command: ([a-z]+)/.exec(output);
+        if (m) return Boolean(getClosest(m[1]!, getBrewCommands()));
+      }
+      return false;
+    },
+    getNewCommand: (cmd) => {
+      const m = /Error: Unknown command: ([a-z]+)/.exec(cmd.output ?? "");
+      if (!m) return [];
+      return replaceCommand(cmd, m[1]!, getBrewCommands());
+    },
+  },
+  {
+    name: "brew_update_formula",
+    match: forApp(["brew"], (cmd) => {
+      const output = cmd.output ?? "";
+      return (
+        cmd.script.includes("update") &&
+        output.includes("Error: This command updates brew itself") &&
+        output.includes("Use `brew upgrade")
+      );
+    }, 2),
+    getNewCommand: (cmd) => cmd.script.replace("update", "upgrade"),
+  },
+  {
+    name: "choco_install",
+    enabledByDefault: chocoAvailable,
+    match: forApp(
+      ["choco", "cinst"],
+      (cmd) =>
+        (cmd.script.startsWith("choco install") || cmd.scriptParts.includes("cinst")) &&
+        (cmd.output ?? "").includes("Installing the following packages"),
+    ),
+    getNewCommand: (cmd) => {
+      const pkg = getChocoPackageArg(cmd.scriptParts);
+      return pkg ? cmd.script.replace(pkg, `${pkg}.install`) : [];
+    },
+  },
+  {
+    name: "composer_not_command",
+    match: forApp(["composer"], (cmd) => {
+      const lower = (cmd.output ?? "").toLowerCase();
+      return (
+        lower.includes("did you mean this?") ||
+        lower.includes("did you mean one of these?") ||
+        (cmd.scriptParts.includes("install") && lower.includes("composer require"))
+      );
+    }),
+    getNewCommand: (cmd) => {
+      const output = cmd.output ?? "";
+      if (cmd.scriptParts.includes("install") && output.toLowerCase().includes("composer require")) {
+        return replaceArgument(cmd.script, "install", "require");
+      }
+      const broken = /Command "([^']*)" is not defined/.exec(output)?.[1] ?? "";
+      const suggested =
+        /Did you mean this\?[^\n]*\n\s*([^\n]*)/.exec(output)?.[1] ??
+        /Did you mean one of these\?[^\n]*\n\s*([^\n]*)/.exec(output)?.[1] ??
+        "";
+      return replaceArgument(cmd.script, broken, suggested.trim());
+    },
+  },
+  {
+    name: "conda_mistype",
+    match: forApp(["conda"], (cmd) => (cmd.output ?? "").includes("Did you mean 'conda")),
+    getNewCommand: (cmd) => {
+      const found = Array.from((cmd.output ?? "").matchAll(/'conda ([^']*)'/g)).map((m) => m[1]!);
+      if (found.length < 2) return [];
+      return replaceCommand(cmd, found[0]!, [found[1]!]);
+    },
+  },
+  {
+    name: "dnf_no_such_command",
+    enabledByDefault: dnfAvailable,
+    match: sudoSupportMatch(
+      forApp(["dnf"], (cmd) => (cmd.output ?? "").toLowerCase().includes("no such command")),
+    ),
+    getNewCommand: sudoSupportFix((cmd) => {
+      const misspelled = /No such command: (.*)\./.exec(cmd.output ?? "")?.[1] ?? "";
+      return replaceCommand(cmd, misspelled, getDnfOperations());
+    }),
+  },
+  {
+    name: "gem_unknown_command",
+    match: forApp(["gem"], (cmd) => {
+      const output = cmd.output ?? "";
+      return (
+        output.includes("ERROR:  While executing gem ... (Gem::CommandLineError)") &&
+        output.includes("Unknown command")
+      );
+    }),
+    getNewCommand: (cmd) => {
+      const unknown = /Unknown command (.*)$/m.exec(cmd.output ?? "")?.[1] ?? "";
+      return replaceCommand(cmd, unknown, getGemCommands());
+    },
+  },
+  {
+    name: "nixos_cmd_not_found",
+    enabledByDefault: nixAvailable,
+    match: (cmd) => /nix-env -iA ([^\s]*)/.test(cmd.output ?? ""),
+    getNewCommand: (cmd) => {
+      const name = /nix-env -iA ([^\s]*)/.exec(cmd.output ?? "")?.[1] ?? "";
+      return shell.and_(`nix-env -iA ${name}`, cmd.script);
+    },
+  },
+  {
+    name: "npm_missing_script",
+    enabledByDefault: npmAvailable,
+    match: forApp(
+      ["npm"],
+      (cmd) =>
+        cmd.scriptParts.some((p) => p.startsWith("ru")) &&
+        (cmd.output ?? "").includes("npm ERR! missing script: "),
+    ),
+    getNewCommand: (cmd) => {
+      const misspelled = /.*missing script: (.*)\n/.exec(cmd.output ?? "")?.[1] ?? "";
+      return replaceCommand(cmd, misspelled, getNpmScripts());
+    },
+  },
+  {
+    name: "npm_run_script",
+    enabledByDefault: npmAvailable,
+    match: forApp(["npm"], (cmd) => {
+      const parts = cmd.scriptParts;
+      return (
+        (cmd.output ?? "").includes("Usage: npm <command>") &&
+        !parts.some((p) => p.startsWith("ru")) &&
+        parts.length > 1 &&
+        getNpmScripts().includes(parts[1]!)
+      );
+    }),
+    getNewCommand: (cmd) => {
+      const parts = cmd.scriptParts;
+      parts.splice(1, 0, "run-script");
+      return parts.join(" ");
+    },
+  },
+  {
+    name: "npm_wrong_command",
+    enabledByDefault: npmAvailable,
+    match: sudoSupportMatch(
+      forApp(["npm"], (cmd) => {
+        const parts = cmd.scriptParts;
+        const wrongCmd = parts.slice(1).find((p) => !p.startsWith("-"));
+        return (
+          parts[0] === "npm" &&
+          (cmd.output ?? "").includes("where <command> is one of:") &&
+          wrongCmd !== undefined
+        );
+      }),
+    ),
+    getNewCommand: (cmd) => {
+      const output = cmd.output ?? "";
+      const npmCommands: string[] = [];
+      let listing = false;
+      for (const line of output.split("\n")) {
+        if (line.startsWith("where <command> is one of:")) {
+          listing = true;
+        } else if (listing) {
+          if (!line) break;
+          for (const item of line.split(", ")) {
+            const trimmed = item.trim();
+            if (trimmed) npmCommands.push(trimmed);
+          }
+        }
+      }
+      const wrong = cmd.scriptParts.slice(1).find((p) => !p.startsWith("-")) ?? "";
+      const fixed = getClosest(wrong, npmCommands) ?? wrong;
+      return replaceArgument(cmd.script, wrong, fixed);
+    },
+  },
+  {
+    name: "omnienv_no_such_command",
+    enabledByDefault: () => ["goenv", "nodenv", "pyenv", "rbenv"].some((a) => Boolean(which(a))),
+    match: forApp(
+      ["goenv", "nodenv", "pyenv", "rbenv"],
+      (cmd) => (cmd.output ?? "").includes("env: no such command "),
+      1,
+    ),
+    getNewCommand: (cmd) => {
+      const commonTypos: Record<string, string[]> = {
+        list: ["versions", "install --list"],
+        remove: ["uninstall"],
+      };
+      const broken = /env: no such command ['`]([^']*)'/.exec(cmd.output ?? "")?.[1] ?? "";
+      const matched = (commonTypos[broken] ?? []).map((t) =>
+        replaceArgument(cmd.script, broken, t),
+      );
+      const app = cmd.scriptParts[0]!;
+      const appPath = which(app);
+      const appCommands = appPath
+        ? cache([appPath], `omnienv.${app}.commands`, () => readOmnienvCommands(app))()
+        : readOmnienvCommands(app);
+      matched.push(...replaceCommand(cmd, broken, appCommands));
+      return matched;
+    },
+  },
+  {
+    name: "pacman",
+    enabledByDefault: () => archlinuxEnv()[0],
+    match: (cmd) => (cmd.output ?? "").includes("not found") && getPkgfile(cmd.script).length > 0,
+    getNewCommand: (cmd) => {
+      const [, pacmanCmd] = archlinuxEnv();
+      const pm = pacmanCmd ?? "pacman";
+      return getPkgfile(cmd.script).map((pkg) => shell.and_(`${pm} -S ${pkg}`, cmd.script));
+    },
+  },
+  {
+    name: "pacman_invalid_option",
+    enabledByDefault: () => archlinuxEnv()[0],
+    match: sudoSupportMatch(
+      forApp(
+        ["pacman"],
+        (cmd) =>
+          (cmd.output ?? "").startsWith("error: invalid option '-") &&
+          Array.from("surqfdvt").some((opt) => cmd.script.includes(` -${opt}`)),
+      ),
+    ),
+    getNewCommand: (cmd) => {
+      const opt = / -[dfqrstuv]/.exec(cmd.script)?.[0] ?? "";
+      return opt ? cmd.script.replace(opt, opt.toUpperCase()) : cmd.script;
+    },
+  },
+  {
+    name: "pacman_not_found",
+    enabledByDefault: () => archlinuxEnv()[0],
+    match: (cmd) => {
+      const parts = cmd.scriptParts;
+      const app = parts[0] ?? "";
+      return (
+        parts.length > 0 &&
+        (["pacman", "yay", "pikaur", "yaourt"].includes(app) ||
+          (parts[0] === "sudo" && parts[1] === "pacman")) &&
+        (cmd.output ?? "").includes("error: target not found:")
+      );
+    },
+    getNewCommand: (cmd) => {
+      const pgr = cmd.scriptParts.at(-1) ?? "";
+      return replaceCommand(cmd, pgr, getPkgfile(pgr));
+    },
+  },
+  {
+    name: "pip_install",
+    match: sudoSupportMatch(
+      forApp(
+        ["pip"],
+        (cmd) =>
+          cmd.script.includes("pip install") &&
+          (cmd.output ?? "").includes("Permission denied"),
+      ),
+    ),
+    getNewCommand: (cmd) => {
+      if (!cmd.script.includes("--user")) {
+        return cmd.script.replace(" install ", " install --user ");
+      }
+      return `sudo ${cmd.script.replace(" --user", "")}`;
+    },
+  },
+  {
+    name: "pip_unknown_command",
+    match: sudoSupportMatch(
+      forApp(["pip", "pip2", "pip3"], (cmd) => {
+        const output = cmd.output ?? "";
+        return (
+          cmd.script.includes("pip") &&
+          output.includes("unknown command") &&
+          output.includes("maybe you meant")
+        );
+      }),
+    ),
+    getNewCommand: (cmd) => {
+      const output = cmd.output ?? "";
+      const broken = /ERROR: unknown command "([^"]+)"/.exec(output)?.[1] ?? "";
+      const fix = /maybe you meant "([^"]+)"/.exec(output)?.[1] ?? "";
+      return replaceArgument(cmd.script, broken, fix);
+    },
+  },
+  {
+    name: "yarn_alias",
+    match: forApp(["yarn"], (cmd) => (cmd.output ?? "").includes("Did you mean"), 1),
+    getNewCommand: (cmd) => {
+      const broken = cmd.scriptParts[1] ?? "";
+      const fix = /Did you mean [`"](?:yarn )?([^`"]*)[`"]/.exec(cmd.output ?? "")?.[1] ?? "";
+      return replaceArgument(cmd.script, broken, fix);
+    },
+  },
+  {
+    name: "yarn_command_not_found",
+    match: forApp(["yarn"], (cmd) => /error Command "(.*)" not found\./.test(cmd.output ?? "")),
+    getNewCommand: (cmd) => {
+      const npmCommands: Record<string, string> = { require: "add" };
+      const misspelled = /error Command "(.*)" not found\./.exec(cmd.output ?? "")?.[1] ?? "";
+      if (misspelled in npmCommands) {
+        return replaceArgument(cmd.script, misspelled, npmCommands[misspelled]!);
+      }
+      return replaceCommand(cmd, misspelled, getYarnTasks());
+    },
+  },
+  {
+    name: "yarn_command_replaced",
+    match: forApp(["yarn"], (cmd) => /Run "(.*)" instead/.test(cmd.output ?? ""), 1),
+    getNewCommand: (cmd) => /Run "(.*)" instead/.exec(cmd.output ?? "")?.[1] ?? "",
+  },
+  {
+    name: "yarn_help",
+    match: forApp(
+      ["yarn"],
+      (cmd) =>
+        cmd.scriptParts[1] === "help" &&
+        (cmd.output ?? "").includes("for documentation about this command."),
+      2,
+    ),
+    getNewCommand: (cmd) => {
+      const url = /Visit ([^ ]*) for documentation about this command\./.exec(
+        cmd.output ?? "",
+      )?.[1] ?? "";
+      return getRuntime().openCommand(url);
+    },
+  },
+  {
+    name: "yum_invalid_operation",
+    enabledByDefault: yumAvailable,
+    match: sudoSupportMatch(
+      forApp(["yum"], (cmd) => (cmd.output ?? "").includes("No such command: ")),
+    ),
+    getNewCommand: sudoSupportFix((cmd) => {
+      const invalidOp = cmd.scriptParts[1] ?? "";
+      if (invalidOp === "uninstall") {
+        return [cmd.script.replace("uninstall", "remove")];
+      }
+      return replaceCommand(cmd, invalidOp, getYumOperations());
+    }),
+  },
+];

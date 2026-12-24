@@ -1,0 +1,32 @@
+name: Packaging Validation (Homebrew & Chocolatey)
+
+on:
+  push:
+    branches: [main]
+    paths: ["packaging/**", ".github/workflows/packaging.yml"]
+  pull_request:
+    paths: ["packaging/**", ".github/workflows/packaging.yml"]
+
+jobs:
+  homebrew-syntax:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Homebrew Formula Ruby syntax
+        run: ruby -c packaging/homebrew/oops.rb
+      - name: Audit formula style if brew available
+        run: |
+          if command -v brew >/dev/null 2>&1; then
+            brew ruby -e 'puts "Homebrew Ruby loaded cleanly"'
+          fi
+
+  chocolatey-pack:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack Chocolatey nupkg
+        shell: powershell
+        run: |
+          Set-Location packaging/chocolatey
+          choco pack oops.nuspec --outputdirectory ../../dist-choco
+          Get-ChildItem ../../dist-choco/*.nupkg
