@@ -91,7 +91,7 @@ export function howToConfigureAlias(
       );
     }
   }
-  rt.writeStdout("More details - https://github.com/oops-cli/oops#manual-installation\n");
+  rt.writeStdout("More details - https://github.com/vardhan1609/oops#manual-installation\n");
 }
 
 export function alreadyConfigured(details: { reload: string }, aliasName = "oops"): void {

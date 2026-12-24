@@ -111,7 +111,7 @@ def how_to_configure_alias(configuration_details: Any, alias_name: str = "oops")
                 "it automatically."
             )
 
-    print("More details - https://github.com/oops-cli/oops#manual-installation")
+    print("More details - https://github.com/vardhan1609/oops#manual-installation")
 
 
 def already_configured(configuration_details: Any, alias_name: str = "oops") -> None:

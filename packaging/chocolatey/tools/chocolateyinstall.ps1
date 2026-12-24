@@ -13,14 +13,14 @@ if (-not $pythonExe) {
     throw "Python 3.10+ was not found on PATH. Ensure the 'python3' Chocolatey package is installed and refreshed."
 }
 
-$bundledWheels = Get-ChildItem -Path $toolsDir -Filter 'oops-*.whl' -ErrorAction SilentlyContinue
+$bundledWheels = Get-ChildItem -Path $toolsDir -Filter 'oops*.whl' -ErrorAction SilentlyContinue
 if ($bundledWheels) {
     $wheelPath = $bundledWheels | Select-Object -First 1 -ExpandProperty FullName
-    Write-Host "Installing oops from bundled wheel: $wheelPath"
+    Write-Host "Installing oops-fix from bundled wheel: $wheelPath"
     & $pythonExe -m pip install --upgrade --no-warn-script-location $wheelPath
 } else {
-    Write-Host "Installing oops 1.0.0 from PyPI..."
-    & $pythonExe -m pip install --upgrade --no-warn-script-location "oops==1.0.0"
+    Write-Host "Installing oops-fix 1.0.0 from PyPI..."
+    & $pythonExe -m pip install --upgrade --no-warn-script-location "oops-fix==1.0.0"
 }
 if ($LASTEXITCODE -ne 0) {
     throw "pip install failed with exit code $LASTEXITCODE"

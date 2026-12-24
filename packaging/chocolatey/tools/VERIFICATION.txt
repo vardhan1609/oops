@@ -1,11 +1,11 @@
 VERIFICATION
 Verification is intended to assist the Chocolatey moderators and community in verifying that this package's contents are clean and trustworthy.
 
-Package: oops (1.0.0)
-Upstream Source: https://github.com/oops-cli/oops
+Package: oops-fix (1.0.0)
+Upstream Source: https://github.com/vardhan1609/oops
 License: MIT (see ..\legal\LICENSE.txt)
 
 Installation behavior:
-- Installs the `oops` CLI via `python -m pip install` (using a bundled signed wheel when shipped in `tools/`, otherwise `oops==1.0.0` from PyPI).
+- Installs the `oops` CLI via `python -m pip install` (using a verified wheel when shipped in `tools/`, otherwise `oops-fix==1.0.0` from PyPI).
 - Supports `-PackageParameters '"/AliasName:custom"'` to display initialization instructions for a custom shell alias (defaults to `oops`).
 - No telemetry, no bundled closed-source binaries.

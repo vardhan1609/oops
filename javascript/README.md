@@ -2,7 +2,7 @@
 
 Magnificent cross-platform app that corrects your previous console command (`oops` alias by default, customizable via `--alias` or `OOPS_ALIAS`).
 
-Zero third-party runtime dependencies. Supports **Node.js (>=18)** (ESM & CommonJS), **TypeScript**, and **browser/sandboxed JS runtimes** via the dependency-free `oops/browser` subpath export.
+Zero third-party runtime dependencies. Supports **Node.js (>=18)** (ESM & CommonJS), **TypeScript**, and **browser/sandboxed JS runtimes** via the dependency-free `oops-fix/browser` subpath export.
 
 ## Features
 
@@ -10,7 +10,7 @@ Zero third-party runtime dependencies. Supports **Node.js (>=18)** (ESM & Common
 - **Customizable default alias**: Defaults to `oops`, with custom alias support (`oops --alias fix` or `OOPS_ALIAS=fix`).
 - **6 shell integrations**: Bash, Zsh, Fish, PowerShell (`pwsh`), and tcsh/csh.
 - **Sync & Async engines**: `Corrector` / `getCorrectedCommands` and `AsyncCorrector` / `getCorrectedCommandsAsync`.
-- **Browser-safe core**: Import `oops/browser` with zero `node:*` imports using `BrowserRuntimeAdapter` or your own `RuntimeAdapter`.
+- **Browser-safe core**: Import `oops-fix/browser` with zero `node:*` imports using `BrowserRuntimeAdapter` or your own `RuntimeAdapter`.
 - **Security hardened**: JSON-only disk cache (`cache.json`), archive extraction containment checks in `dirty_untar`/`dirty_unzip`, `known_hosts` target validation in `ssh_known_hosts`, and zero `eval` / `new Function`.
 
 ## Installation
@@ -18,9 +18,9 @@ Zero third-party runtime dependencies. Supports **Node.js (>=18)** (ESM & Common
 ### Local / Global npm install
 
 ```bash
-npm install oops
+npm install oops-fix
 # Or install globally for the CLI
-npm install -g oops
+npm install -g oops-fix
 ```
 
 ### Shell Setup
@@ -52,7 +52,7 @@ Add the alias snippet for your shell (defaults to `oops`):
 ### Node.js ESM
 
 ```ts
-import { Command, Corrector, AsyncCorrector } from "oops";
+import { Command, Corrector, AsyncCorrector } from "oops-fix";
 
 const cmd = new Command("git brnch", "git: 'brnch' is not a git command.\nThe most similar command is\n\tbranch");
 
@@ -67,7 +67,7 @@ const asyncFixes = await asyncCorrector.getCorrectedCommands(cmd);
 console.log(asyncFixes[0]?.script);
 ```
 
-### Browser / Virtual Runtime (`oops/browser`)
+### Browser / Virtual Runtime (`oops-fix/browser`)
 
 ```ts
 import {
@@ -75,7 +75,7 @@ import {
   Command,
   Corrector,
   setRuntime,
-} from "oops/browser";
+} from "oops-fix/browser";
 
 setRuntime(new BrowserRuntimeAdapter({ LANG: "en_US.UTF-8" }));
 
@@ -86,10 +86,10 @@ const fixes = corrector.getCorrectedCommands(
 console.log(fixes[0]?.script); // "cd .."
 ```
 
-### Rules Only (`oops/rules`)
+### Rules Only (`oops-fix/rules`)
 
 ```ts
-import { BUNDLED_RULE_DEFINITIONS, BUNDLED_RULE_NAMES } from "oops/rules";
+import { BUNDLED_RULE_DEFINITIONS, BUNDLED_RULE_NAMES } from "oops-fix/rules";
 
 console.log(BUNDLED_RULE_NAMES.length); // 178
 ```
@@ -121,6 +121,10 @@ npm run lint
 npm test
 npm run build
 ```
+
+## Funding
+
+Support ongoing maintenance via GitHub Sponsors ([https://github.com/sponsors/vardhan1609](https://github.com/sponsors/vardhan1609)), Buy Me a Coffee ([https://buymeacoffee.com/vardhanvangaveti](https://buymeacoffee.com/vardhanvangaveti)), or run `npm fund oops-fix`.
 
 ## License
 

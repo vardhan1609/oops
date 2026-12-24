@@ -1,8 +1,27 @@
 {
-  "name": "oops",
+  "name": "oops-fix",
   "version": "1.0.0",
   "description": "Magnificent cross-platform app that corrects your previous console command (customizable oops alias by default).",
   "license": "MIT",
+  "homepage": "https://github.com/vardhan1609/oops#readme",
+  "bugs": {
+    "url": "https://github.com/vardhan1609/oops/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vardhan1609/oops.git",
+    "directory": "javascript"
+  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/vardhan1609"
+    },
+    {
+      "type": "buymeacoffee",
+      "url": "https://buymeacoffee.com/vardhanvangaveti"
+    }
+  ],
   "type": "module",
   "sideEffects": false,
   "keywords": [
@@ -69,6 +88,6 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0",
-    "vitest": "^2.1.0"
+    "vitest": "^3.2.7"
   }
 }

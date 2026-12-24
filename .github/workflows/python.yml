@@ -61,7 +61,7 @@ jobs:
       - name: Clean venv install smoke test
         run: |
           python -m venv /tmp/clean-oops
-          /tmp/clean-oops/bin/pip install dist/oops-*.whl
+          /tmp/clean-oops/bin/pip install dist/oops_fix-*.whl
           /tmp/clean-oops/bin/oops --version
           /tmp/clean-oops/bin/oops --alias
           /tmp/clean-oops/bin/oops --alias custom

@@ -27,17 +27,17 @@ Cross-platform CLI & library that fixes your previous console command across **a
 ## Quick Install
 
 ```bash
-# PyPI (Python 3.10+)
-pip install oops
+# PyPI (Python 3.10+) -> provides the `oops` CLI
+pip install oops-fix
 
-# npm (Node.js 18+ & Browser)
-npm install -g oops
+# npm (Node.js 18+ & Browser) -> provides the `oops` CLI
+npm install -g oops-fix
 
 # Homebrew (macOS / Linux)
-brew install oops-cli/tap/oops
+brew tap vardhan1609/tap && brew install oops
 
 # Chocolatey (Windows)
-choco install oops
+choco install oops-fix
 ```
 
 Initialize in your shell (`~/.bashrc`, `~/.zshrc`, Fish, or PowerShell `$PROFILE`):
@@ -60,12 +60,12 @@ eval "$(oops --alias fix)"
 | Sync & async engines | `Corrector`, `AsyncCorrector` | `Corrector`, `AsyncCorrector` | Complete |
 | Top-level entrypoints | `get_corrected_commands`, `get_corrected_commands_async` | `getCorrectedCommands`, `getCorrectedCommandsAsync` | Complete |
 | Core models | `Command`, `CorrectedCommand`, `Rule` | `Command`, `CorrectedCommand`, `Rule` | Complete |
-| Bundled rules | 178 rules (`oops.rules`) | 178 rules (`oops/rules`) | Complete |
-| Shells (Bash/Zsh/Fish/PS/tcsh) | `oops.shells.*` | `oops` shells + `setShell`, `detectShell` | Complete |
+| Bundled rules | 178 rules (`oops.rules`) | 178 rules (`oops-fix/rules`) | Complete |
+| Shells (Bash/Zsh/Fish/PS/tcsh) | `oops.shells.*` | `oops-fix` shells + `setShell`, `detectShell` | Complete |
 | Config & CLI parser | `Settings`, `settings`, `Parser` | `Settings`, `settings`, `Parser` | Complete |
 | Fuzzy matcher (Ratcliff-Obershelp) | `difflib` / `get_closest` | `SequenceMatcher` / `getClosest` | Complete |
 | Exception hierarchy | `OopsError` subclasses | `OopsError` subclasses | Complete |
-| Browser / sandbox core | Pure-Python portability | `oops/browser` (`BrowserRuntimeAdapter`) | Complete |
+| Browser / sandbox core | Pure-Python portability | `oops-fix/browser` (`BrowserRuntimeAdapter`) | Complete |
 | Package managers | PyPI + Homebrew + Chocolatey | npm (`ESM` / `CJS` / `browser`) | Complete |
 
 ---
@@ -87,6 +87,12 @@ oops/
 
 - [Python Package Guide](python/README.md) &bull; [JavaScript/TypeScript Package Guide](javascript/README.md)
 - [Homebrew Formula](packaging/homebrew/oops.rb) &bull; [Chocolatey Manifest](packaging/chocolatey/oops.nuspec)
+
+## Support & Funding
+
+- **GitHub Sponsors**: [https://github.com/sponsors/vardhan1609](https://github.com/sponsors/vardhan1609)
+- **Buy Me a Coffee**: [https://buymeacoffee.com/vardhanvangaveti](https://buymeacoffee.com/vardhanvangaveti)
+- **npm funding**: `npm fund oops-fix`
 
 ## License
 

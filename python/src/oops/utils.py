@@ -363,13 +363,15 @@ cache.disabled = False  # type: ignore[attr-defined]
 
 
 def get_installation_version() -> str:
-    """Return installed `oops` distribution version."""
-    try:
-        return pkg_version("oops")
-    except PackageNotFoundError:
-        from . import __version__
+    """Return installed `oops-fix` / `oops` distribution version."""
+    for dist_name in ("oops-fix", "oops"):
+        try:
+            return pkg_version(dist_name)
+        except PackageNotFoundError:
+            continue
+    from . import __version__
 
-        return __version__
+    return __version__
 
 
 def get_alias() -> str:

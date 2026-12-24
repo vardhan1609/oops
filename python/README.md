@@ -5,20 +5,20 @@
 ## Installation
 
 ```bash
-pip install oops
+pip install oops-fix
 ```
 
 Optional terminal screen emulation extra for experimental instant mode:
 
 ```bash
-pip install "oops[instant]"
+pip install "oops-fix[instant]"
 ```
 
 Or via Homebrew / Chocolatey:
 
 ```bash
-brew install oops
-choco install oops
+brew tap vardhan1609/tap && brew install oops
+choco install oops-fix
 ```
 
 ## Quick Start
@@ -63,3 +63,8 @@ asyncio.run(main())
 ## Configuration
 
 Configured via `~/.config/oops/settings.json`, `settings.toml`, `settings.py`, or environment variables (`OOPS_ALIAS`, `OOPS_RULES`, `OOPS_EXCLUDE_RULES`, `OOPS_REQUIRE_CONFIRMATION`, etc.).
+
+## Funding
+
+- GitHub Sponsors: [https://github.com/sponsors/vardhan1609](https://github.com/sponsors/vardhan1609)
+- Buy Me a Coffee: [https://buymeacoffee.com/vardhanvangaveti](https://buymeacoffee.com/vardhanvangaveti)

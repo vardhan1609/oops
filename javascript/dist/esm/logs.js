@@ -67,7 +67,7 @@ export function howToConfigureAlias(details, aliasName = "oops") {
             rt.writeStdout(`Or run ${b}${aliasName}${r} a second time to configure it automatically.\n`);
         }
     }
-    rt.writeStdout("More details - https://github.com/oops-cli/oops#manual-installation\n");
+    rt.writeStdout("More details - https://github.com/vardhan1609/oops#manual-installation\n");
 }
 export function alreadyConfigured(details, aliasName = "oops") {
     const b = color(ANSI.BRIGHT);

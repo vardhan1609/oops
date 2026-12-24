@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "oops"
+name = "oops-fix"
 version = "1.0.0"
 description = "Magnificent cross-platform app that corrects your previous console command (customizable oops alias by default)."
 readme = "README.md"
@@ -56,10 +56,12 @@ oops-firstuse = "oops.entrypoints.not_configured:main"
 oops_firstuse = "oops.entrypoints.not_configured:main"
 
 [project.urls]
-Homepage = "https://github.com/oops-cli/oops"
-Documentation = "https://github.com/oops-cli/oops/tree/main/docs"
-Repository = "https://github.com/oops-cli/oops"
-Issues = "https://github.com/oops-cli/oops/issues"
+Homepage = "https://github.com/vardhan1609/oops"
+Documentation = "https://github.com/vardhan1609/oops#readme"
+Repository = "https://github.com/vardhan1609/oops"
+Issues = "https://github.com/vardhan1609/oops/issues"
+Funding = "https://buymeacoffee.com/vardhanvangaveti"
+Sponsor = "https://github.com/sponsors/vardhan1609"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
